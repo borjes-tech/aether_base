@@ -34,10 +34,25 @@
       "target": "company.company",
       "target_id": "mdl_d7q6tyyshp",
       "help": "A company this member may work in. A member with no company access can work in every company."
+    },
+    {
+      "id": "fld_ugusjb5f3rd4ahszs436",
+      "name": "portal",
+      "label": "%portal_user%",
+      "type": "bool",
+      "help": "A customer of this company, who signs in to its portal pages and nothing else."
     }
   ],
   "view": {
-    "list": ["user_name", "company"],
-    "sort": [{ "field": "user_name", "dir": null }]
+    "list": [
+      "user_name",
+      "company"
+    ],
+    "sort": [
+      {
+        "field": "user_name",
+        "dir": null
+      }
+    ]
   }
 }

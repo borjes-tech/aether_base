@@ -2,7 +2,7 @@
 name = "company"
 icon_path = "assets/logo.svg"
 label = "Companies"
-version = "0.1.4"
+version = "0.1.15"
 description = "The legal entities that keep the books: their party record, currency and fiscal year."
 long_description = """
 A company is the legal entity an organization's documents are issued by. Its name, tax number, addresses and
@@ -12,15 +12,39 @@ organization are possible; scoping other plugins' data by company is a separate 
 """
 authors = [{ name = "Dawda Börje Kujabi", email = "dawdaborjekujabi@gmail.com" }]
 dependencies = ["party", "currency", "country", "base_ui"]
-capabilities = ["db::query", "db::mutate", "db::transaction", "plugins::call", "org::members"]
-access_models = [{ name = "company", permissions = ["read", "write"] }, { name = "company_user", permissions = ["read", "write"] }]
+capabilities = ["db::query", "db::mutate", "db::transaction", "plugins::call", "org::members", "org::invite", "org::plugins", "org::scoped_role", "events::subscribe"]
+access_models = [{ name = "company", permissions = ["read", "write"] }, { name = "company_user", permissions = ["read", "write"] }, { name = "company_plugin", permissions = ["read", "write"] }]
 is_builtin = true
 script = "main.rhai"
+
+# The kernel announces a person joining the organization; the invite may name companies to give them.
+# Given for one company (Users > Roles in one company): counts only while the person works in that company.
+[[roles]]
+name = "company_owner"
+label = "Company owner"
+description = "Gives people access to this company and invites them, for the company they own only"
+
+[[roles]]
+name = "portal"
+label = "Portal user"
+description = "A customer who signs in to one company's portal pages; given for one company at a time, never for the whole organization"
+
+[[events]]
+name = "aether.member_added"
+direction = "listen"
+handler = "on_member_added"
 
 [[command]]
 name = "seed"
 function = "seed_default_company"
 help = "Create the default company named after the organization when it has none (idempotent)"
+on_install = true
+on_upgrade = true
+
+[[command]]
+name = "backfill_access"
+function = "backfill_company_access"
+help = "Give every member who has no company access a row for each company, once (they used to work in all)"
 on_install = true
 on_upgrade = true
 
@@ -57,3 +81,4 @@ version = "0.1"
 [plugin.meta]
 kind = "addon"
 workspace = "base"
+working_scope = "company"

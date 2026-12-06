@@ -1,0 +1,30 @@
+<page extends="/base/companies/{id}" title="%company_users%" params="company={id}" sort="20" roles="org_admin,company.company_owner">
+  <modal title="%give_access%" label="%give_access%">
+    <view type="form" function="assign_company_user" submit="%give_access%" success="%access_given%">
+      <field name="user" label="%user%" fieldType="many2one" source="list_company_members" optionLabel="display_name" entity="members" required="true" help="%company_access_hint%"/>
+    </view>
+  </modal>
+  <modal title="%invite_user%" label="%invite_user%">
+    <view type="form" function="invite_company_user" submit="%send_invite%" success="%invite_sent%">
+      <field name="email" label="%email%" fieldType="string" required="true"/>
+      <field name="username" label="%username_optional%" fieldType="string" help="%invite_to_company_hint%"/>
+    </view>
+  </modal>
+  <modal title="%invite_customer%" label="%invite_customer%">
+    <view type="form" function="invite_portal_user" submit="%send_invite%" success="%invite_sent%">
+      <field name="email" label="%email%" fieldType="string" required="true"/>
+      <field name="username" label="%username_optional%" fieldType="string"/>
+      <field name="party" label="%customer_party%" fieldType="many2one" source="list_party_options" optionLabel="display_name" entity="parties" help="%customer_party_hint%"/>
+    </view>
+  </modal>
+  <view type="list" model="company_user" source="list_company_users">
+    <columns>
+      <column field="user_name" label="%user%"/>
+      <column field="source" label="%access%"/>
+    </columns>
+    <actions>
+      <action name="remove" label="%remove_access%" function="remove_company_user" confirm="%remove_this_access%" danger="true"/>
+    </actions>
+    <use component="base_ui.empty_state" title="%no_company_access_yet%" description="%company_access_hint%"/>
+  </view>
+</page>

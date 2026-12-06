@@ -47,3 +47,34 @@ does nothing when any company exists, so it is safe to repeat and never replaces
 Legal details (tax number, address, fiscal year) are left for an administrator to complete. The first
 company becomes the default one, as `create_company` already does. Run it again with
 `aether --command company.seed --org <organization>`.
+
+## Who may work in which company
+
+A member's companies are the `company_user` rows given to them (the **Users** tab of a company, or the
+Company access page). Rules, applied by the kernel's company switcher:
+
+- An organization administrator works in every company.
+- A member with rows works in those companies only.
+- A member with no rows (a newly invited one) works in the **default company** only. The default company's
+  Users tab lists them as "default".
+
+Giving a member their first row also gives them the default company, so it is not taken away.
+`backfill_access` (run on install and upgrade) gives members who had no rows a row for every company once,
+so nobody loses the access they had before this rule; `access_listed` on a company marks it done, and
+companies made later carry it from the start.
+
+The default company is made from the organization's name, email, country and currency (set at setup).
+When both country and currency are known it is marked confirmed, so the "Set up your company" step does
+not appear; if either is missing, that step stays as the fallback.
+
+## The `company` scope
+
+The company plugin provides the scope `company.company`. A plugin that declares
+`[data] isolation = "company.company"` (the HRMS plugins do) keeps each record to the company it was made in:
+the kernel stamps new records with `rule_scope_company_current` (the company the person is working in) and shows a
+person only records from `rule_scope_company_allowed` (administrators: every active company; others: the companies
+given to them, or the default company) plus records made before the plugin was scoped (they carry no company).
+The kernel knows nothing else about companies; both functions are in `main.rhai`.
+
+Limits for now: the kernel's own jobs (schedules) are not scoped, so what they create is visible to every company;
+shared settings and numbering counters of a scoped plugin are per company too.

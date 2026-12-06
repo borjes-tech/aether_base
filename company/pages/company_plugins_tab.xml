@@ -1,0 +1,16 @@
+<page extends="/base/companies/{id}" title="%company_plugins%" params="company={id}" sort="30" roles="org_admin,company.company_owner">
+  <modal title="%add_plugin%" label="%add_plugin%">
+    <view type="form" function="add_company_plugin" submit="%add_plugin%" success="%plugin_added%">
+      <field name="plugin" label="%plugin%" fieldType="many2one" source="list_installable_plugins" optionLabel="label" entity="plugins" required="true" help="%company_plugins_hint%"/>
+    </view>
+  </modal>
+  <view type="list" model="company_plugin" source="list_company_plugins">
+    <columns>
+      <column field="plugin" label="%plugin%"/>
+    </columns>
+    <actions>
+      <action name="remove" label="%remove_plugin%" function="remove_company_plugin" confirm="%remove_this_plugin%" danger="true"/>
+    </actions>
+    <use component="base_ui.empty_state" title="%no_plugins_yet%" description="%company_plugins_hint%"/>
+  </view>
+</page>

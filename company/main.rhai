@@ -53,8 +53,17 @@ private fn currency_id(code) {
     currency.id
 }
 
-// The country of a new company when none is named: the organization's default (Settings > Country).
+// The country of a new company when none is named: the one on the organization's profile, else its
+// default in Settings > Country.
 private fn default_country_id() {
+    try {
+        let org = organization::get();
+        if !blank(org.country) {
+            let by_profile = plugins::invoke("country", "get_country", #{ code: org.country });
+            if by_profile != () { return by_profile.id; }
+        }
+    } catch {
+    }
     try {
         let found = plugins::invoke("country", "get_org_country", #{});
         if found == () { () } else { found.id }
@@ -104,7 +113,7 @@ fn create_company(input) {
     fields.name = input.name;
     fields.is_customer = false;
     let entity = through("party", "create_organization", fields);
-    let data = #{ name: input.name, party: entity.id, fiscal_year_start_month: month, fiscal_year_start_day: day, is_default: false, is_active: true };
+    let data = #{ name: input.name, party: entity.id, fiscal_year_start_month: month, fiscal_year_start_day: day, is_default: false, is_active: true, access_listed: true };
     if currency != () { data.currency = currency; }
     if country_pick != () { data.country = country_pick; }
     // An uploaded picture (what `POST /api/media` returns), or nothing.
@@ -217,6 +226,14 @@ fn get_default_company(input) {
     if rows.len() == 0 { () } else { rows[0] }
 }
 
+// The company the caller works in now (a customer: the one whose portal they are in), else the default company.
+fn get_working_company(input) {
+    let now = context::get().company;
+    if now == () { return get_default_company(#{}); }
+    let found = db::get("company", now.id);
+    if found == () { get_default_company(#{}) } else { found }
+}
+
 fn set_default_company(input) {
     let target = must_get(input.id);
     if target.is_active != true { fail("an archived company cannot be the default"); }
@@ -242,16 +259,29 @@ fn seed_default_company(input) {
     let data = #{ name: name };
     // The organization's own address is the company's contact email.
     if !blank(org.email) { data.email = org.email; }
-    // The books' base currency, when the currency plugin has one.
-    let base = ();
-    try {
-        base = plugins::invoke("currency", "get_base", #{});
-    } catch {
-        base = ();
+    // The organization's currency, when the currency plugin has it; else the books' base currency.
+    let code = org.currency;
+    if !blank(code) {
+        try {
+            currency_id(code);
+        } catch {
+            code = ();
+        }
     }
-    if base != () && !blank(base.code) { data.currency_code = base.code; }
+    if blank(code) {
+        try {
+            let base = plugins::invoke("currency", "get_base", #{});
+            if base != () && !blank(base.code) { code = base.code; }
+        } catch {
+        }
+    }
+    if !blank(code) { data.currency_code = code; }
     let created = create_company(data);
-    #{ created: true, company: created.name, currency: data.currency_code }
+    // Country and currency both known: nothing is left for the "Set up your company" step to ask.
+    if created.country != () && created.currency != () {
+        created = db::update("company", created.id, #{ setup_done: true });
+    }
+    #{ created: true, company: created.name, currency: code }
 }
 
 fn archive_company(input) {
@@ -337,6 +367,17 @@ private fn admin_here() {
     false
 }
 
+// An administrator, or the owner of that company while working in it: the `company_owner` role is given for one
+// company, so the kernel counts it only while the person's working company is that one.
+private fn manages_company(company_id) {
+    if admin_here() { return true; }
+    let c = context::get();
+    let owner = false;
+    for r in c.roles { if r == "company.company_owner" { owner = true; } }
+    if !owner || c.company == () { return false; }
+    bare(c.company.id) == bare(company_id)
+}
+
 private fn first_company() {
     let rows = db::find("company", #{ filter: #{ is_default: true, is_active: true }, limit: 1 });
     if rows.len() == 0 { () } else { rows[0] }
@@ -396,13 +437,25 @@ fn list_company_users(input) {
     let filter = #{};
     if !blank(input.company) { filter.company = input.company; }
     if !blank(input.user) { filter.user = input.user; }
-    db::find("company_user", #{ filter: filter, limit: 500, order: "user_name" })
+    let rows = db::find("company_user", #{ filter: filter, limit: 500, order: "user_name" });
+    for r in rows { r.source = if r.portal == true { "portal" } else { "given" }; }
+    // Members nobody gave a company to work in the default one: show them there too.
+    if !blank(input.company) && blank(input.user) && must_get(input.company).is_default == true {
+        let have = #{};
+        for r in db::find("company_user", #{ limit: 5000 }) { have[r.user] = true; }
+        for m in members_list() {
+            if have[m.id] != true {
+                rows.push(#{ id: "default:" + m.id, user: m.id, user_name: m.display_name, company: input.company, source: "default" });
+            }
+        }
+    }
+    rows
 }
 
 fn assign_company_user(input) {
-    if !admin_here() { fail("only an administrator can give access to a company"); }
     if blank(input.user) { fail("choose a member"); }
     let c = must_get(input.company);
+    if !manages_company(c.id) { fail("only an administrator or the company's owner can give access to a company"); }
     if c.is_active != true { fail("this company is archived"); }
     let who = ();
     for m in members_list() { if m.id == input.user { who = m; } }
@@ -410,11 +463,263 @@ fn assign_company_user(input) {
     if db::find("company_user", #{ filter: #{ user: input.user, company: c.id }, limit: 1 }).len() > 0 {
         fail(who.display_name + " already has access to " + c.name);
     }
-    db::create("company_user", #{ user: input.user, user_name: who.display_name, company: c.id })
+    // A member with no rows works in the default company; the first row given must not take that away.
+    let portal = input.portal == true;
+    if !portal && db::find("company_user", #{ filter: #{ user: input.user }, limit: 1 }).len() == 0 {
+        let fallback = get_default_company(#{});
+        if fallback != () && fallback.id != c.id {
+            db::create("company_user", #{ user: input.user, user_name: who.display_name, company: fallback.id });
+        }
+    }
+    db::create("company_user", #{ user: input.user, user_name: who.display_name, company: c.id, portal: portal })
 }
 
 fn remove_company_user(input) {
-    if !admin_here() { fail("only an administrator can remove access to a company"); }
     if blank(input.id) { fail("an id is required"); }
+    if input.id.to_string().starts_with("default:") {
+        fail("this member works in the default company until they are given others; give them another company to change that");
+    }
+    let row = db::get("company_user", input.id);
+    if row == () { fail("there is no such access"); }
+    if !manages_company(row.company) { fail("only an administrator or the company's owner can remove access to a company"); }
+    if row.portal == true {
+        org::scoped_role(#{ user: row.user, role: "company.portal", scope: "company", key: bare(row.company), give: false });
+    }
     db::delete("company_user", input.id)
+}
+
+// Members with no company rows used to work in every company. Access is now listed member by member
+// and a member with none starts in the default company only, so each such member is given a row for
+// every active company, once: companies made since carry `access_listed` and are left out.
+fn backfill_company_access(input) {
+    let companies = db::find("company", #{ filter: #{ is_active: true }, limit: 500 });
+    let pending = false;
+    for c in companies { if c.access_listed != true { pending = true; } }
+    if !pending { return #{ added: 0, reason: "nothing to list" }; }
+    let have = #{};
+    for r in db::find("company_user", #{ limit: 5000 }) { have[r.user] = true; }
+    let added = 0;
+    for m in members_list() {
+        if have[m.id] == true { continue; }
+        for c in companies {
+            db::create("company_user", #{ user: m.id, user_name: m.display_name, company: c.id });
+            added += 1;
+        }
+    }
+    for c in companies { db::update("company", c.id, #{ access_listed: true }); }
+    #{ added: added }
+}
+
+// ---- scope `company`
+//
+// Plugins that say `[data] isolation = "company.company"` keep each record to the company it was made in. The
+// kernel asks these two functions, for the person calling, and knows nothing else about companies.
+
+private fn bare(id) {
+    let key = id.to_string();
+    let at = key.index_of(":");
+    if at >= 0 { key.sub_string(at + 1) } else { key }
+}
+
+// The companies a person may work in, as `{ id, name, is_default }`: every active one for an administrator, the ones
+// given to them, or (a member nobody gave one) the default company. Answers from its arguments alone, because the
+// kernel asks it while it is still working out `context::get`.
+private fn company_choices(me, roles) {
+    let admin = false;
+    for r in roles { if r == "org_admin" { admin = true; } }
+    let active = db::find("company", #{ filter: #{ is_active: true }, limit: 500, order: "name" });
+    let pick = |co| #{ id: co.id.to_string(), name: co.name, is_default: co.is_default == true };
+    let out = [];
+    if admin {
+        for co in active { out.push(pick.call(co)); }
+        return out;
+    }
+    let mine = [];
+    for row in db::find("company_user", #{ filter: #{ user: #{ "in": [me, bare(me)] } }, limit: 500 }) { mine.push(bare(row.company)); }
+    if mine.len() > 0 {
+        for co in active { if mine.contains(bare(co.id)) { out.push(pick.call(co)); } }
+        return out;
+    }
+    for co in active { if co.is_default == true { out.push(pick.call(co)); } }
+    if out.len() == 0 { for co in active { out.push(pick.call(co)); } }
+    out
+}
+
+// What the kernel shows in the shell and puts on `context::get`: the companies this person may work in.
+fn rule_scope_company_choices(input) {
+    company_choices(input.user.to_string(), input.roles)
+}
+
+// The keys of the companies the caller may see. A visitor sees none.
+fn rule_scope_company_allowed(input) {
+    let c = context::get();
+    let keys = [];
+    // A visitor or a background job has no company of their own: they are served by the default one.
+    if c.actor.kind != "user" {
+        let standard = rule_scope_company_default(#{});
+        if standard != () { keys.push(standard); }
+        return keys;
+    }
+    for ch in company_choices(c.actor.id.to_string(), c.roles) { keys.push(bare(ch.id)); }
+    keys
+}
+
+// The company new records are made in: the one the person is working in.
+fn rule_scope_company_current(input) {
+    let c = context::get();
+    let now = c.company;
+    if now != () { return bare(now.id); }
+    // Visitors and background jobs are not in a company: their records go to the default one.
+    if c.actor.kind != "user" { rule_scope_company_default(#{}) } else { () }
+}
+
+// The company records made before their model was scoped belong to: the default one.
+fn rule_scope_company_default(input) {
+    let standard = db::find("company", #{ filter: #{ is_default: true }, limit: 1 });
+    if standard.len() > 0 { bare(standard[0].id) } else { () }
+}
+
+// A person joined the organization (`aether.member_added`). When the invite named companies (`extra.companies`, a list
+// of company ids) they are given access to them; the rest keeps the default rule. A company that is gone, archived or
+// already listed is skipped.
+fn on_member_added(input) {
+    let extra = input.payload.extra;
+    if extra == () || type_of(extra) != "map" { return #{ added: 0 }; }
+    let ids = extra.companies;
+    if ids == () || type_of(ids) != "array" { return #{ added: 0 }; }
+    // An administrator (or the kernel itself) may name any company. Anyone else only the companies they have access to
+    // themselves, so inviting never gives more than the inviter could give.
+    let by = input.payload.invited_by;
+    let anyone = by == ();
+    for r in input.payload.invited_by_roles { if r == "org_admin" { anyone = true; } }
+    let mine = [];
+    if !anyone {
+        for row in db::find("company_user", #{ filter: #{ user: by }, limit: 500 }) { mine.push(bare(row.company)); }
+        if mine.len() == 0 {
+            let standard = get_default_company(#{});
+            if standard != () { mine.push(bare(standard.id)); }
+        }
+    }
+    // A customer (portal user) gets the portal role in each company and no more: no default company, no staff roles.
+    let portal = extra.portal == true;
+    let added = 0;
+    for id in ids {
+        if !anyone && !mine.contains(bare(id)) { continue; }
+        try {
+            assign_company_user(#{ user: input.payload.user_id, company: id, portal: portal });
+            if portal {
+                org::scoped_role(#{ user: input.payload.user_id, role: "company.portal", scope: "company", key: bare(id) });
+            }
+            added += 1;
+        } catch (e) { }
+    }
+    // The customer's party record is the one that points at their login.
+    if portal && !blank(extra.party) {
+        try { plugins::invoke("party", "link_user", #{ id: extra.party, user: input.payload.user_id }); } catch (e) { }
+    }
+    #{ added: added }
+}
+
+// Invite someone by email to this company: they join the organization (or are added, if they have an account) and get
+// access to this company; an account made through the invite gets its company rows when the invite is accepted.
+fn invite_company_user(input) {
+    if blank(input.email) { fail("enter an email address"); }
+    let c = must_get(input.company);
+    if !manages_company(c.id) { fail("only an administrator or the company's owner can invite people"); }
+    if c.is_active != true { fail("this company is archived"); }
+    let payload = #{ email: input.email, extra: #{ companies: [c.id] } };
+    if !blank(input.username) { payload.username = input.username; }
+    org::invite(payload)
+}
+
+// Invite a customer by email to the portal of this company: they get an account that can use the company's portal pages
+// and nothing else. Naming their party record links the account to it.
+fn invite_portal_user(input) {
+    if blank(input.email) { fail("enter an email address"); }
+    let c = must_get(input.company);
+    if !manages_company(c.id) { fail("only an administrator or the company's owner can invite customers"); }
+    if c.is_active != true { fail("this company is archived"); }
+    let extra = #{ companies: [c.id], portal: true };
+    if !blank(input.party) { extra.party = input.party; }
+    let payload = #{ email: input.email, extra: extra };
+    if !blank(input.username) { payload.username = input.username; }
+    org::invite(payload)
+}
+
+// The parties a customer can be linked to.
+fn list_party_options(input) {
+    let answer = through("party", "list_parties", #{ q: or_empty(input).q, limit: 50 });
+    if type_of(answer) == "map" && answer.rows != () { answer.rows } else { answer }
+}
+
+// The plugins the company the caller works in has, by name, for plugins that keep their data per company. Nothing
+// (no limit) for the default company until it lists one; an empty list (none) for any other company that lists none.
+fn rule_scope_company_plugins(input) {
+    let now = context::get().company;
+    if now == () { return (); }
+    let names = [];
+    for r in db::find("company_plugin", #{ filter: #{ company: now.id }, limit: 500 }) { names.push(r.plugin); }
+    if names.len() == 0 && now.is_default == true { return (); }
+    names
+}
+
+fn list_company_plugins(input) {
+    let input = or_empty(input);
+    let filter = #{};
+    if !blank(input.company) { filter.company = input.company; }
+    db::find("company_plugin", #{ filter: filter, limit: 500, order: "plugin" })
+}
+
+// The installed plugins that keep their data per company, which a company can have.
+private fn company_plugins() {
+    let out = [];
+    for p in org::plugins() { if p.scope == "company.company" { out.push(p); } }
+    out
+}
+
+fn list_installable_plugins(input) {
+    let have = #{};
+    let input = or_empty(input);
+    if !blank(input.company) {
+        for r in db::find("company_plugin", #{ filter: #{ company: input.company }, limit: 500 }) { have[r.plugin] = true; }
+    }
+    let out = [];
+    for p in company_plugins() {
+        if have[p.name] != true { out.push(#{ id: p.name, name: p.name, label: if p.label == "" { p.name } else { p.label } }); }
+    }
+    out
+}
+
+fn add_company_plugin(input) {
+    let c = must_get(input.company);
+    if !manages_company(c.id) { fail("only an administrator or the company's owner can change a company's plugins"); }
+    let name = input.plugin.to_string().trim();
+    if name == "" { fail("name a plugin"); }
+    let found = ();
+    for p in company_plugins() { if p.name == name { found = p; } }
+    if found == () { fail(name + " is not an installed plugin that keeps its data per company"); }
+    let have = [];
+    for r in db::find("company_plugin", #{ filter: #{ company: c.id }, limit: 500 }) { have.push(r.plugin); }
+    if have.contains(name) { fail(c.name + " already has " + name); }
+    // What the plugin builds on must come with it.
+    let scoped = [];
+    for p in company_plugins() { scoped.push(p.name); }
+    for dep in found.dependencies {
+        if scoped.contains(dep) && !have.contains(dep) { fail(name + " needs " + dep + "; add " + dep + " first"); }
+    }
+    db::create("company_plugin", #{ company: c.id, plugin: name })
+}
+
+fn remove_company_plugin(input) {
+    let row = db::get("company_plugin", input.id);
+    if row == () { fail("there is no such plugin"); }
+    if !manages_company(row.company) { fail("only an administrator or the company's owner can change a company's plugins"); }
+    let have = [];
+    for r in db::find("company_plugin", #{ filter: #{ company: row.company }, limit: 500 }) { have.push(r.plugin); }
+    for p in company_plugins() {
+        if have.contains(p.name) && p.name != row.plugin && p.dependencies.contains(row.plugin) {
+            fail(p.name + " needs " + row.plugin + "; remove " + p.name + " first");
+        }
+    }
+    db::delete("company_plugin", input.id)
 }

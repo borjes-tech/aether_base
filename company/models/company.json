@@ -83,6 +83,14 @@
       "help": "An administrator confirmed the company's name and details on the setup page."
     },
     {
+      "id": "fld_4goibmim2fgmon5oecfm",
+      "name": "access_listed",
+      "label": "Access listed",
+      "type": "bool",
+      "default": false,
+      "help": "Members' access to this company is listed one by one; a member with none starts in the default company only."
+    },
+    {
       "id": "fld_46iytzbr4p",
       "name": "is_active",
       "label": "%active%",

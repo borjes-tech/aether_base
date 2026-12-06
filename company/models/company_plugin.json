@@ -1,0 +1,32 @@
+{
+  "model_id": "mdl_h726p5opjg26aupkhljb",
+  "name": "company_plugin",
+  "label": "%company_plugin%",
+  "plural_label": "%company_plugins%",
+  "icon": "puzzle",
+  "title_field": "plugin",
+  "fields": [
+    {
+      "id": "fld_nzouh5b635f753vcldsn",
+      "name": "company",
+      "label": "%company%",
+      "type": "link",
+      "required": true,
+      "index": "plain",
+      "target": "company.company",
+      "target_id": "mdl_d7q6tyyshp",
+      "help": "The company that has this plugin."
+    },
+    {
+      "id": "fld_stvfpcb3hbdmd42qx7vg",
+      "name": "plugin",
+      "label": "%plugin%",
+      "type": "string",
+      "required": true,
+      "max_length": 80,
+      "index": "plain",
+      "help": "The plugin's name, as installed."
+    }
+  ],
+  "view": { "list": ["plugin", "company"], "sort": [{ "field": "plugin", "dir": null }] }
+}
