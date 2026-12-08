@@ -91,6 +91,14 @@
       "help": "Members' access to this company is listed one by one; a member with none starts in the default company only."
     },
     {
+      "id": "fld_tgid1ue8e9u5y3o7b2rw",
+      "name": "portal_slug",
+      "label": "Portal address",
+      "type": "string",
+      "max_length": 48,
+      "help": "The name this company's public pages go by in the address, such as /support/shop-two. Lowercase letters, digits and hyphens. Leave empty to give the company no public pages."
+    },
+    {
       "id": "fld_46iytzbr4p",
       "name": "is_active",
       "label": "%active%",
@@ -120,5 +128,45 @@
     "followers": true,
     "track_changes": true,
     "visitors": "none"
+  },
+  "import": {
+    "function": "import_company",
+    "undo": "archive_company",
+    "fills": [
+      "party"
+    ],
+    "fields": [
+      {
+        "name": "tax_id",
+        "label": "%tax_or_registration_number%",
+        "type": "string",
+        "max_length": 60
+      },
+      {
+        "name": "email",
+        "label": "%email%",
+        "type": "string",
+        "max_length": 254
+      },
+      {
+        "name": "phone",
+        "label": "%phone%",
+        "type": "string",
+        "max_length": 40
+      },
+      {
+        "name": "website",
+        "label": "%website%",
+        "type": "string",
+        "max_length": 200
+      },
+      {
+        "name": "currency_code",
+        "label": "%currency_code%",
+        "type": "string",
+        "max_length": 3,
+        "help": "Three letters (GMD, USD); the country's currency when empty."
+      }
+    ]
   }
 }

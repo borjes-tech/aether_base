@@ -22,6 +22,7 @@ Legal entities that issue documents and keep the books inside an organization. I
 - Updating name/tax/email/phone/website goes through `party.update_party`; currency and fiscal fields stay on `company`.
 - `fiscal_year` returns inclusive `{ start, end }` for a date (default company if no id). Fiscal years starting on 29 Feb use 28 Feb in non-leap years; the year ends the day before the next start.
 - Several companies per org are allowed; scoping other plugins’ rows by company is their responsibility.
+- Every company has every plugin installed in its organization; there is no per-company plugin list. An organization that needs a different set of plugins per company uses separate organizations (Aether Enterprise).
 
 ## Functions, commands, events
 
@@ -78,3 +79,22 @@ The kernel knows nothing else about companies; both functions are in `main.rhai`
 
 Limits for now: the kernel's own jobs (schedules) are not scoped, so what they create is visible to every company;
 shared settings and numbering counters of a scoped plugin are per company too.
+
+## Public pages of one company
+
+A company may give itself a **portal address** (`portal_slug`: lowercase letters, digits and hyphens, at most 48, one company per
+address; set with `update_company`). A plugin's public pages for that company (the helpdesk's customer portal at
+`/support/for/<address>`) call the public function `visit_company { code }`. It answers the company's id and name
+and sends the rest of the request into that company (kernel command `org::visit_scope`), so the data, the plugins' scope
+answers and `context::get().company` are the company's, for the plugins that request calls and the jobs it queues. It
+answers nothing for an unknown address, an archived company, or an address two companies claim. A signed-in person is never moved: they work in the company they chose. Jobs need nothing: the kernel runs a job in the company its request was in, and a recurring task once in each company `rule_scope_company_keys` lists (the active ones). `current_company` (public) says which company the request is in, with its portal address so links can be built. The
+kernel's three scope questions (`rule_scope_company_current`, `_allowed`, `_default`) are public too, since the kernel
+asks them for a visitor, who is served by the default company unless sent elsewhere.
+
+## Importing companies
+
+`company` takes imported files (`import` in its model file): each new row goes through `create_company`, as the
+New company form (its party, its database, its owner), and a matched row through `update_company`. The import
+also takes the party's `tax_id`, `email`, `phone`, `website` and `currency_code`. A dry run checks a new company
+(a free name, the fiscal year start, the currency) without writing it. Undo archives the company
+(`archive_company`); the default company cannot be archived, so make another one the default first.

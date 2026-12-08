@@ -93,7 +93,9 @@ private fn party_fields(input) {
     out
 }
 
-fn create_company(input) {
+// What a new company must satisfy before anything is written: a free name, a fiscal year start that
+// exists, a known currency. An import's dry run stops here.
+private fn check_new_company(input) {
     if blank(input.name) { fail("a name is required"); }
     let month = if input.fiscal_year_start_month == () { 1 } else { input.fiscal_year_start_month };
     let day = if input.fiscal_year_start_day == () { 1 } else { input.fiscal_year_start_day };
@@ -101,6 +103,13 @@ fn create_company(input) {
     if db::find("company", #{ filter: #{ name: input.name }, limit: 1 }).len() > 0 {
         fail("there is already a company called " + input.name);
     }
+    if !blank(input.currency_code) { currency_id(input.currency_code); }
+}
+
+fn create_company(input) {
+    check_new_company(input);
+    let month = if input.fiscal_year_start_month == () { 1 } else { input.fiscal_year_start_month };
+    let day = if input.fiscal_year_start_day == () { 1 } else { input.fiscal_year_start_day };
     // Checked first, so a mistake does not leave a party record behind.
     let currency = if blank(input.currency_code) { () } else { currency_id(input.currency_code) };
     let fields = party_fields(input);
@@ -119,11 +128,41 @@ fn create_company(input) {
     // An uploaded picture (what `POST /api/media` returns), or nothing.
     if input.logo != () { data.logo = input.logo; }
     let created = db::create("company", data);
+    // Its data (what other plugins keep per company) has a database of its own.
+    org::scope_database(#{ key: bare(created.id) });
     // The first company is the default one.
     if db::find("company", #{ filter: #{ is_default: true }, limit: 1 }).len() == 0 || input.is_default == true {
         set_default_company(#{ id: created.id });
     }
+    // The creator owns the company unless they name someone else.
+    let c = context::get();
+    let owner = if blank(input.owner) { if c.actor.kind == "user" { c.actor.id.to_string() } else { () } } else { input.owner };
+    if owner != () {
+        let who = ();
+        for m in members_list() { if m.id == owner { who = m; } }
+        if who == () { fail("that person is not a member of this organization"); }
+        if db::find("company_user", #{ filter: #{ user: owner, company: created.id }, limit: 1 }).len() == 0 {
+            db::create("company_user", #{ user: owner, user_name: who.display_name, company: created.id, portal: false });
+        }
+        org::scoped_role(#{ user: owner, role: "company.company_owner", scope: "company", key: bare(created.id) });
+    }
     db::get("company", created.id)
+}
+
+// A row of a file imported as companies (the model's `import`): a new company is made as the New
+// company form makes it (its party, its database, its owner); a matched one is changed as the edit
+// form changes it. A dry run checks a new company without writing, since each step needs the last.
+fn import_company(input) {
+    let row = input.data;
+    if input.existing != () {
+        row.id = input.existing.id;
+        return update_company(row);
+    }
+    if input.dry_run == true {
+        check_new_company(row);
+        return row;
+    }
+    create_company(row)
 }
 
 fn update_company(input) {
@@ -148,6 +187,22 @@ fn update_company(input) {
         check_fiscal(month, day);
         changes.fiscal_year_start_month = month;
         changes.fiscal_year_start_day = day;
+    }
+    // The address this company's public pages go by; empty gives it none.
+    if input.contains("portal_slug") {
+        let slug = if input.portal_slug == () { "" } else { input.portal_slug.to_string() };
+        slug.trim();
+        slug.make_lower();
+        if slug != "" {
+            if slug.len() > 48 { fail("the portal address is at most 48 characters"); }
+            for ch in slug.chars() {
+                if !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-') { fail("the portal address uses lowercase letters, digits and hyphens only"); }
+            }
+            for other in db::find("company", #{ filter: #{ portal_slug: slug }, limit: 5 }) {
+                if other.id != c.id { fail("another company already has that portal address"); }
+            }
+        }
+        changes.portal_slug = if slug == "" { () } else { slug };
     }
     // Present and empty clears the logo.
     if input.contains("logo") { changes.logo = input.logo; }
@@ -232,6 +287,32 @@ fn get_working_company(input) {
     if now == () { return get_default_company(#{}); }
     let found = db::get("company", now.id);
     if found == () { get_default_company(#{}) } else { found }
+}
+
+// The id and name of the company this request is in: the one a visitor was sent into, the one a signed-in person chose,
+// else the default. Public, since it says nothing but what the page they are on already shows.
+fn current_company(input) {
+    let now = context::get().company;
+    let c = if now != () { db::get("company", now.id) } else { get_default_company(#{}) };
+    if c == () { return (); }
+    // The portal address is public already (it is in the company's links), so links can be built from it.
+    #{ id: c.id, name: c.name, portal_slug: c.portal_slug }
+}
+
+// A visitor to a company's public pages names it by its portal address (`portal_slug`); the rest of the request is then
+// served in that company (its data, and `context::get().company`). Only for someone who is not signed in: a signed-in
+// person works in the company they chose. Answers the company's name, or nothing when there is no such company, it has
+// no public pages, or more than one company claims the address.
+fn visit_company(input) {
+    let code = if input == () || input.code == () { "" } else { input.code.to_string() };
+    code.trim();
+    code.make_lower();
+    if code == "" { return (); }
+    let found = db::find("company", #{ filter: #{ portal_slug: code, is_active: true }, limit: 2 });
+    if found.len() != 1 { return (); }
+    let c = found[0];
+    org::visit_scope(#{ key: bare(c.id), company: #{ id: c.id.to_string(), name: c.name, is_default: c.is_default == true } });
+    #{ id: c.id, name: c.name, slug: code }
 }
 
 fn set_default_company(input) {
@@ -573,6 +654,16 @@ fn rule_scope_company_current(input) {
     if c.actor.kind != "user" { rule_scope_company_default(#{}) } else { () }
 }
 
+// Every company that has work of its own: the kernel runs a recurring task of a plugin that keeps its data per company
+// once for each of them.
+fn rule_scope_company_keys(input) {
+    let out = [];
+    for c in db::find("company", #{ filter: #{ is_active: true }, limit: 1000 }) {
+        out.push(#{ key: bare(c.id), id: c.id.to_string(), name: c.name, is_default: c.is_default == true });
+    }
+    out
+}
+
 // The company records made before their model was scoped belong to: the default one.
 fn rule_scope_company_default(input) {
     let standard = db::find("company", #{ filter: #{ is_default: true }, limit: 1 });
@@ -650,76 +741,4 @@ fn invite_portal_user(input) {
 fn list_party_options(input) {
     let answer = through("party", "list_parties", #{ q: or_empty(input).q, limit: 50 });
     if type_of(answer) == "map" && answer.rows != () { answer.rows } else { answer }
-}
-
-// The plugins the company the caller works in has, by name, for plugins that keep their data per company. Nothing
-// (no limit) for the default company until it lists one; an empty list (none) for any other company that lists none.
-fn rule_scope_company_plugins(input) {
-    let now = context::get().company;
-    if now == () { return (); }
-    let names = [];
-    for r in db::find("company_plugin", #{ filter: #{ company: now.id }, limit: 500 }) { names.push(r.plugin); }
-    if names.len() == 0 && now.is_default == true { return (); }
-    names
-}
-
-fn list_company_plugins(input) {
-    let input = or_empty(input);
-    let filter = #{};
-    if !blank(input.company) { filter.company = input.company; }
-    db::find("company_plugin", #{ filter: filter, limit: 500, order: "plugin" })
-}
-
-// The installed plugins that keep their data per company, which a company can have.
-private fn company_plugins() {
-    let out = [];
-    for p in org::plugins() { if p.scope == "company.company" { out.push(p); } }
-    out
-}
-
-fn list_installable_plugins(input) {
-    let have = #{};
-    let input = or_empty(input);
-    if !blank(input.company) {
-        for r in db::find("company_plugin", #{ filter: #{ company: input.company }, limit: 500 }) { have[r.plugin] = true; }
-    }
-    let out = [];
-    for p in company_plugins() {
-        if have[p.name] != true { out.push(#{ id: p.name, name: p.name, label: if p.label == "" { p.name } else { p.label } }); }
-    }
-    out
-}
-
-fn add_company_plugin(input) {
-    let c = must_get(input.company);
-    if !manages_company(c.id) { fail("only an administrator or the company's owner can change a company's plugins"); }
-    let name = input.plugin.to_string().trim();
-    if name == "" { fail("name a plugin"); }
-    let found = ();
-    for p in company_plugins() { if p.name == name { found = p; } }
-    if found == () { fail(name + " is not an installed plugin that keeps its data per company"); }
-    let have = [];
-    for r in db::find("company_plugin", #{ filter: #{ company: c.id }, limit: 500 }) { have.push(r.plugin); }
-    if have.contains(name) { fail(c.name + " already has " + name); }
-    // What the plugin builds on must come with it.
-    let scoped = [];
-    for p in company_plugins() { scoped.push(p.name); }
-    for dep in found.dependencies {
-        if scoped.contains(dep) && !have.contains(dep) { fail(name + " needs " + dep + "; add " + dep + " first"); }
-    }
-    db::create("company_plugin", #{ company: c.id, plugin: name })
-}
-
-fn remove_company_plugin(input) {
-    let row = db::get("company_plugin", input.id);
-    if row == () { fail("there is no such plugin"); }
-    if !manages_company(row.company) { fail("only an administrator or the company's owner can change a company's plugins"); }
-    let have = [];
-    for r in db::find("company_plugin", #{ filter: #{ company: row.company }, limit: 500 }) { have.push(r.plugin); }
-    for p in company_plugins() {
-        if have.contains(p.name) && p.name != row.plugin && p.dependencies.contains(row.plugin) {
-            fail(p.name + " needs " + row.plugin + "; remove " + p.name + " first");
-        }
-    }
-    db::delete("company_plugin", input.id)
 }

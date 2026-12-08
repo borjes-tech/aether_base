@@ -2,7 +2,7 @@
 name = "company"
 icon_path = "assets/logo.svg"
 label = "Companies"
-version = "0.1.15"
+version = "0.1.23"
 description = "The legal entities that keep the books: their party record, currency and fiscal year."
 long_description = """
 A company is the legal entity an organization's documents are issued by. Its name, tax number, addresses and
@@ -12,8 +12,12 @@ organization are possible; scoping other plugins' data by company is a separate 
 """
 authors = [{ name = "Dawda Börje Kujabi", email = "dawdaborjekujabi@gmail.com" }]
 dependencies = ["party", "currency", "country", "base_ui"]
-capabilities = ["db::query", "db::mutate", "db::transaction", "plugins::call", "org::members", "org::invite", "org::plugins", "org::scoped_role", "events::subscribe"]
-access_models = [{ name = "company", permissions = ["read", "write"] }, { name = "company_user", permissions = ["read", "write"] }, { name = "company_plugin", permissions = ["read", "write"] }]
+capabilities = ["db::query", "db::mutate", "db::transaction", "plugins::call", "org::members", "org::invite", "org::scoped_role", "org::scope_database", "org::visit_scope", "events::subscribe"]
+access_models = [{ name = "company", permissions = ["read", "write"] }, { name = "company_user", permissions = ["read", "write"] }]
+# The kernel asks the scope questions for a visitor too (who is in no company of their own and is served by the default one).
+public_functions = ["visit_company", "current_company", "rule_scope_company_current", "rule_scope_company_allowed", "rule_scope_company_default"]
+public_capabilities = ["db::query", "org::visit_scope"]
+public_access_models = [{ name = "company", permissions = ["read"] }]
 is_builtin = true
 script = "main.rhai"
 
@@ -73,6 +77,7 @@ args = [{ name = "count", type = "int", default = 10 }]
 nav = true
 icon = "building-2"
 route = "/base/companies"
+roles = ["org_admin", "company.company_owner"]
 description = "Legal entities and fiscal years"
 
 [plugin.api]

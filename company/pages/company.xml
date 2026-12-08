@@ -6,5 +6,6 @@
     <field name="fiscal_year_start_month" label="%fiscal_year_starts_in_month%" fieldType="integer"/>
     <field name="fiscal_year_start_day" label="%fiscal_year_starts_on_day%" fieldType="integer"/>
     <field name="logo" label="%logo%" avatar="true"/>
+    <field name="portal_slug" label="Portal address"/>
   </view>
 </page>
