@@ -2,7 +2,7 @@
 name = "currency"
 icon_path = "assets/logo.svg"
 label = "Currencies"
-version = "0.3.2"
+version = "0.4.0"
 description = "Currencies and exchange rates for business documents."
 long_description = """
 Currencies with their rates against one base currency, and conversion between any two of them at a
@@ -20,6 +20,11 @@ is_builtin = true
 script = "main.rhai"
 
 # Announced to plugins that depend on this one and listen (see docs/architecture/events.md).
+[[roles]]
+name = "currency_admin"
+label = "Currency administrator"
+description = "Adds currencies, sets exchange rates and the base currency"
+
 [[events]]
 name = "rate_changed"
 

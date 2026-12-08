@@ -2,7 +2,7 @@
 name = "party"
 icon_path = "assets/logo.svg"
 label = "Parties"
-version = "0.2.1"
+version = "0.3.0"
 description = "People and organizations you deal with: customers, suppliers, employees' contacts, banks."
 long_description = """
 One record for every person or organization the business has dealings with, with its addresses, bank accounts,
@@ -24,6 +24,16 @@ is_builtin = true
 script = "main.rhai"
 
 # Announced to the plugins that depend on this one and listen (docs/architecture/events.md).
+[[roles]]
+name = "party_editor"
+label = "Contacts editor"
+description = "Adds and changes people and businesses, their addresses and tags"
+
+[[roles]]
+name = "party_admin"
+label = "Contacts administrator"
+description = "Everything a contacts editor does, plus bank accounts"
+
 [[events]]
 name = "created"
 

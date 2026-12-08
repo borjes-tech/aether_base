@@ -2,6 +2,10 @@
 
 Notable changes to the Aether Base plugins, newest first. Dates are commit dates.
 
+## 2026-12-08
+- `tests/base_e2e.py`: a person with no role reads base data and changes none of it; conversions round half away from zero; the base currency stays while rates exist.
+- Writing base data now needs a role; reading stays open, and other plugins' functions still write for the people they act for. `currency` 0.4.0: `currency_admin`, rates rounded half away from zero without float drift, and `set_base` refuses while rates are stored against the current base. `party` 0.3.0: `party_editor` (contacts, addresses, tags) and `party_admin` (also bank accounts). `number_sequence` 0.2.0: `sequence_admin`. `uom` 0.2.0: `uom_admin`. `country` 0.2.0: `country_admin`.
+
 ## 2026-11-06
 - Company setup page and other base updates.
 

@@ -65,7 +65,13 @@ private fn must_find(code) {
 private fn round_to(value, places) {
     let factor = 1.0;
     for i in 0..places { factor *= 10.0; }
-    (value * factor).round() / factor
+    let x = value * factor;
+    // A binary float holds 1.005 as 1.00499999…, which would round down. Nudge by far less than a minor unit
+    // (relative to the size, plus a tiny constant) before rounding half away from zero.
+    let size = if x < 0.0 { -x } else { x };
+    let nudge = size * 1e-12 + 1e-9;
+    let rounded = if x < 0.0 { (x - nudge).round() } else { (x + nudge).round() };
+    rounded / factor
 }
 
 private fn rate_on(currency, date) {
@@ -172,6 +178,12 @@ fn get_base(input) {
 
 fn set_base(input) {
     let target = must_find(input.code);
+    // Rates are units of a currency for one unit of the base, so a new base would make every stored rate wrong.
+    // Choose the base before entering rates (for The Gambia: GMD); to change it later, remove the rates first.
+    let current = get_base(#{});
+    if current != () && current.id != target.id && db::find("currency_rate", #{ limit: 1 }).len() > 0 {
+        fail("exchange rates are stored against " + current.code + "; remove them before making " + target.code + " the base currency, then enter the rates again against it");
+    }
     let ops = [];
     for row in db::find("currency", #{ filter: #{ is_base: true }, limit: 10 }) {
         if row.id != target.id { ops.push(#{ op: "update", model: "currency", id: row.id, data: #{ is_base: false } }); }

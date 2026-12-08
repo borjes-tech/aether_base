@@ -1,0 +1,34 @@
+{
+  "model": "party_address",
+  "access": [
+    {
+      "name": "everyone_reads",
+      "operations": [
+        "read"
+      ]
+    },
+    {
+      "name": "administrators",
+      "roles": [
+        "party_editor",
+        "party_admin"
+      ],
+      "operations": [
+        "create",
+        "write",
+        "delete"
+      ]
+    },
+    {
+      "name": "through_other_plugins",
+      "roles": [
+        "via:*"
+      ],
+      "operations": [
+        "create",
+        "write",
+        "delete"
+      ]
+    }
+  ]
+}

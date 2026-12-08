@@ -1,0 +1,33 @@
+{
+  "model": "currency_rate",
+  "access": [
+    {
+      "name": "everyone_reads",
+      "operations": [
+        "read"
+      ]
+    },
+    {
+      "name": "administrators",
+      "roles": [
+        "currency_admin"
+      ],
+      "operations": [
+        "create",
+        "write",
+        "delete"
+      ]
+    },
+    {
+      "name": "through_other_plugins",
+      "roles": [
+        "via:*"
+      ],
+      "operations": [
+        "create",
+        "write",
+        "delete"
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 name = "number_sequence"
 icon_path = "assets/logo.svg"
 label = "Number sequences"
-version = "0.1.0"
+version = "0.2.0"
 description = "Document numbers with prefixes, per-period counters and an audit of gaps."
 long_description = """
 Numbers for invoices, employees, journals and anything else that needs one. A prefix may carry the year or month of the
@@ -19,6 +19,11 @@ access_models = [
 ]
 is_builtin = true
 script = "main.rhai"
+
+[[roles]]
+name = "sequence_admin"
+label = "Numbering administrator"
+description = "Creates number sequences and voids numbers"
 
 [[command]]
 name = "create"

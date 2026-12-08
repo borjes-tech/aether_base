@@ -2,7 +2,7 @@
 name = "uom"
 icon_path = "assets/logo.svg"
 label = "Units of measure"
-version = "0.1.0"
+version = "0.2.0"
 description = "Units grouped by what they measure, with conversion and per-unit rounding."
 long_description = """
 Units belong to a group (length, mass, count, ...). Each has one factor to the group's reference unit and its own
@@ -17,6 +17,11 @@ access_models = [
 ]
 is_builtin = true
 script = "main.rhai"
+
+[[roles]]
+name = "uom_admin"
+label = "Units administrator"
+description = "Adds units of measure and their groups"
 
 [[command]]
 name = "seed"

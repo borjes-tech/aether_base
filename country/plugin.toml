@@ -2,7 +2,7 @@
 name = "country"
 icon_path = "assets/logo.svg"
 label = "Countries"
-version = "0.1.3"
+version = "0.2.0"
 description = "Countries (ISO 3166-1), their phone prefixes, usual currencies and regions."
 long_description = """
 The list of countries addresses, taxes and shipping refer to, with each country's usual currency (a link to
@@ -37,6 +37,11 @@ label = "Default country for new companies"
 value = ""
 description = "The country new companies start with, as a two-letter code such as NG or KE. Each company can choose its own."
 long_description = "Only a default: payroll and other country-specific features follow the country of each company. Leave it empty if the organization has companies in several countries."
+
+[[roles]]
+name = "country_admin"
+label = "Countries administrator"
+description = "Adds and changes countries and their regions"
 
 [[command]]
 name = "seed"
