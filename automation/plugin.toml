@@ -1,0 +1,29 @@
+[plugin]
+name = "automation"
+icon_path = "assets/logo.svg"
+label = "Automations"
+version = "0.1.0"
+description = "Make things happen by themselves: when this, then that."
+long_description = """
+Draw an automation step by step: when a record is made or changed, or on a timetable, check some conditions and then set
+a field, tell someone, assign a role or run an action. Each automation belongs to the company you work in, runs with your
+own rights, and can be tried before it is saved. Written in Rhai.
+"""
+authors = [{ name = "Dawda Börje Kujabi", email = "dawdaborjekujabi@gmail.com" }]
+dependencies = ["base_ui"]
+capabilities = ["automation::read", "automation::write", "automation::manage"]
+is_builtin = true
+script = "main.rhai"
+
+[app]
+nav = true
+icon = "workflow"
+route = "/base/automation"
+description = "When this, then that"
+
+[plugin.api]
+version = "0.1"
+
+[plugin.meta]
+kind = "addon"
+workspace = "base"

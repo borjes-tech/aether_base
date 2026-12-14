@@ -1,0 +1,3 @@
+<page route="/base/automation/{id}" title="%automation%" icon="workflow" shell="none">
+  <flow source="editor_flow" save="save_flow" test="test_flow"/>
+</page>

@@ -1,0 +1,21 @@
+{
+  "automation": "Automation",
+  "automations": "Automations",
+  "delete": "Delete",
+  "delete_this": "Delete this automation?",
+  "error": "Error",
+  "history": "History",
+  "made_by": "Made by",
+  "name": "Name",
+  "new_automation": "New automation",
+  "no_automation_yet": "No automation yet",
+  "nothing_has_run": "Nothing has run yet",
+  "on": "On",
+  "outcome": "Outcome",
+  "records": "For",
+  "runs_appear_here": "Runs appear here once an automation has done something.",
+  "switch_on_or_off": "Switch on or off",
+  "try_again": "Try again",
+  "use_new_to_add": "Use New to make one.",
+  "when": "When"
+}
