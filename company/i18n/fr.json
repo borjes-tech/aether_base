@@ -1,4 +1,8 @@
 {
+  "access_removed": "Accès retiré",
+  "retry_setup": "Relancer la configuration",
+  "setting_up": "Configuration en cours",
+  "setup_error": "Erreur de configuration",
   "access": "Accès",
   "access_given": "Accès accordé",
   "active": "Actif",

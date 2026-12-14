@@ -1,4 +1,8 @@
 {
+  "access_removed": "访问权限已移除",
+  "retry_setup": "重试设置",
+  "setting_up": "正在设置",
+  "setup_error": "设置错误",
   "access": "访问权限",
   "access_given": "已授予访问权限",
   "active": "启用",

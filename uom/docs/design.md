@@ -6,7 +6,7 @@ Units grouped by what they measure (count, mass, length, …), each with one fac
 
 ## Dependencies
 
-none
+`base_ui`
 
 ## Models
 
@@ -32,7 +32,9 @@ none
 
 ## Roles
 
-none
+| Role | Use |
+|---|---|
+| `uom_admin` | Adds units of measure and their groups. Declared in `plugin.toml`; `main.rhai` does not check it itself, so access follows the `uom` and `uom_group` model permissions |
 
 ## Boundaries
 

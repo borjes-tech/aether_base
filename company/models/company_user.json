@@ -41,6 +41,13 @@
       "label": "%portal_user%",
       "type": "bool",
       "help": "A customer of this company, who signs in to its portal pages and nothing else."
+    },
+    {
+      "id": "fld_k3b2ad7axu6qcs6xyzrw",
+      "name": "revoked",
+      "label": "%access_removed%",
+      "type": "bool",
+      "help": "A customer whose last access was removed. It is kept so that they are not given the default company."
     }
   ],
   "view": {

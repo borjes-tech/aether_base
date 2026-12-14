@@ -1,5 +1,5 @@
 <page route="/base/companies" title="%companies%" model="company" icon="building-2">
-  <view type="list" model="company" source="list_companies" open="/base/companies/{id}" create="/base/companies/new" create_label="%add_company%">
+  <view type="list" model="company" source="list_companies" topic="companies" open="/base/companies/{id}" create="/base/companies/new" create_label="%add_company%">
     <search fields="name"/>
     <use component="base_ui.active_filter" field="is_active" label="%active%"/>
     <columns>
@@ -8,9 +8,12 @@
       <column field="country" label="%country%"/>
       <column field="is_default" label="%default%" fieldType="boolean"/>
       <column field="is_active" label="%active%" fieldType="boolean"/>
+      <column field="pending" label="%setting_up%" fieldType="boolean"/>
+      <column field="setup_error" label="%setup_error%"/>
     </columns>
     <actions>
-      <action name="default" label="%make_default%" function="set_default_company" disabled_when="is_default,!is_active"/>
+      <action name="default" label="%make_default%" function="set_default_company" disabled_when="is_default,!is_active,pending"/>
+      <action name="retry" label="%retry_setup%" function="retry_company_setup" disabled_when="!pending"/>
       <action name="archive" label="%archive%" function="archive_company" confirm="%archive_this_company%" danger="true" disabled_when="is_default,!is_active"/>
     </actions>
     <use component="base_ui.empty_state" title="%no_company_yet%" description="%use_new_to_add%"/>

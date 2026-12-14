@@ -2,7 +2,7 @@
 name = "company"
 icon_path = "assets/logo.svg"
 label = "Companies"
-version = "0.1.23"
+version = "0.2.0"
 description = "The legal entities that keep the books: their party record, currency and fiscal year."
 long_description = """
 A company is the legal entity an organization's documents are issued by. Its name, tax number, addresses and
@@ -12,7 +12,7 @@ organization are possible; scoping other plugins' data by company is a separate 
 """
 authors = [{ name = "Dawda Börje Kujabi", email = "dawdaborjekujabi@gmail.com" }]
 dependencies = ["party", "currency", "country", "base_ui"]
-capabilities = ["db::query", "db::mutate", "db::transaction", "plugins::call", "org::members", "org::invite", "org::scoped_role", "org::scope_database", "org::visit_scope", "events::subscribe"]
+capabilities = ["db::query", "db::mutate", "db::transaction", "plugins::call", "org::members", "org::invite", "org::scoped_role", "org::scope_database", "org::visit_scope", "events::subscribe", "realtime::publish"]
 access_models = [{ name = "company", permissions = ["read", "write"] }, { name = "company_user", permissions = ["read", "write"] }]
 # The kernel asks the scope questions for a visitor too (who is in no company of their own and is served by the default one).
 public_functions = ["visit_company", "current_company", "rule_scope_company_current", "rule_scope_company_allowed", "rule_scope_company_default"]
@@ -21,8 +21,13 @@ public_access_models = [{ name = "company", permissions = ["read"] }]
 is_builtin = true
 script = "main.rhai"
 
+# The companies list reloads when a new company's database is ready.
+[[realtime]]
+topic = "companies"
+subscribe = "can_join_companies"
+
 # The kernel announces a person joining the organization; the invite may name companies to give them.
-# Given for one company (Users > Roles in one company): counts only while the person works in that company.
+# Given for one company (a user's Roles tab): counts only while the person works in that company.
 [[roles]]
 name = "company_owner"
 label = "Company owner"

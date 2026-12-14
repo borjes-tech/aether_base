@@ -2,6 +2,15 @@
 
 Notable changes to the Aether Base plugins, newest first. Dates are commit dates.
 
+## 2026-12-14
+- `automation` 0.1.0 (new): draw an automation on a canvas, try it before saving, and see what has run. Each one belongs to the company it was made in. Needs a kernel with `automation::sources` and the `<flow>` widget. Workspace 0.4.0.
+
+## 2026-12-13
+- `company` 0.2.0: a portal customer whose last access is removed has no company, instead of falling back to the default one.
+- `company` 0.2.0: **Give access** offers only the companies the person does not have yet.
+- `company` 0.2.0: creating a company no longer times out. The kernel makes its database in the background; the companies list shows **Setting up** until it is ready, then reloads by itself, and **Retry setup** starts a stuck or failed one again. Needs a kernel with `org::scope_database { then }`.
+- `company` 0.2.0: a **Company access** tab on a user's page shows the companies they may work in, and gives or removes access.
+
 ## 2026-12-08
 - `tests/base_e2e.py`: a person with no role reads base data and changes none of it; conversions round half away from zero; the base currency stays while rates exist.
 - Writing base data now needs a role; reading stays open, and other plugins' functions still write for the people they act for. `currency` 0.4.0: `currency_admin`, rates rounded half away from zero without float drift, and `set_base` refuses while rates are stored against the current base. `party` 0.3.0: `party_editor` (contacts, addresses, tags) and `party_admin` (also bank accounts). `number_sequence` 0.2.0: `sequence_admin`. `uom` 0.2.0: `uom_admin`. `country` 0.2.0: `country_admin`.

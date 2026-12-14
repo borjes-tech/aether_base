@@ -1,6 +1,6 @@
 <page route="/base/company-access/new" title="%give_access%" model="company_user" menu="false">
   <view type="form" function="assign_company_user" submit="%give_access%" success="%access_given%" redirect="/base/company-access">
     <field name="user" label="%user%" fieldType="many2one" source="list_company_members" optionLabel="display_name" entity="members" required="true" help="%company_access_hint%"/>
-    <field name="company" label="%company%" fieldType="many2one" source="list_companies" optionLabel="name" entity="companies" required="true"/>
+    <field name="company" label="%company%" fieldType="many2one" source="list_companies_to_give" depends="user" optionLabel="name" entity="companies" required="true"/>
   </view>
 </page>

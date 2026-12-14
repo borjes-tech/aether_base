@@ -1,7 +1,7 @@
 [workspace]
 name = "base"
 label = "Aether Base"
-version = "0.2.0"
+version = "0.4.0"
 description = "Business foundation for Aether plugins: currencies, countries, parties and companies."
 long_description = """
 Always-installed foundation workspace. Kernel facets own identity, tenancy, and RBAC;
@@ -29,3 +29,4 @@ number_sequence = { path = "./number_sequence" }
 uom = { path = "./uom" }
 base_ui = { path = "./base_ui" }
 theme_neutral = { path = "./theme_neutral" }
+automation = { path = "./automation" }

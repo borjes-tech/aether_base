@@ -1,4 +1,8 @@
 {
+  "access_removed": "Access removed",
+  "retry_setup": "Retry setup",
+  "setting_up": "Setting up",
+  "setup_error": "Setup error",
   "access": "Access",
   "access_given": "Access given",
   "active": "Active",

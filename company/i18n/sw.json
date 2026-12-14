@@ -1,4 +1,8 @@
 {
+  "access_removed": "Ufikiaji umeondolewa",
+  "retry_setup": "Jaribu kuandaa tena",
+  "setting_up": "Inaandaliwa",
+  "setup_error": "Hitilafu ya uandaaji",
   "access": "Ufikiaji",
   "access_given": "Ufikiaji umetolewa",
   "active": "Inatumika",

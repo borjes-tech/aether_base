@@ -122,14 +122,15 @@ fn create_company(input) {
     fields.name = input.name;
     fields.is_customer = false;
     let entity = through("party", "create_organization", fields);
-    let data = #{ name: input.name, party: entity.id, fiscal_year_start_month: month, fiscal_year_start_day: day, is_default: false, is_active: true, access_listed: true };
+    let data = #{ name: input.name, party: entity.id, fiscal_year_start_month: month, fiscal_year_start_day: day, is_default: false, is_active: true, access_listed: true, pending: true };
     if currency != () { data.currency = currency; }
     if country_pick != () { data.country = country_pick; }
     // An uploaded picture (what `POST /api/media` returns), or nothing.
     if input.logo != () { data.logo = input.logo; }
     let created = db::create("company", data);
     // Its data (what other plugins keep per company) has a database of its own.
-    org::scope_database(#{ key: bare(created.id) });
+    // The kernel makes it in the background and then calls `company_ready`; a command waits instead.
+    make_database(created.id, input.wait == true);
     // The first company is the default one.
     if db::find("company", #{ filter: #{ is_default: true }, limit: 1 }).len() == 0 || input.is_default == true {
         set_default_company(#{ id: created.id });
@@ -147,6 +148,34 @@ fn create_company(input) {
         org::scoped_role(#{ user: owner, role: "company.company_owner", scope: "company", key: bare(created.id) });
     }
     db::get("company", created.id)
+}
+
+private fn make_database(company_id, wait) {
+    let database = #{ key: bare(company_id) };
+    if !wait { database.then = "company_ready"; }
+    if org::scope_database(database).queued != true { db::update("company", company_id, #{ pending: false, setup_error: "" }); }
+}
+
+// For a company still being set up, or one whose database could not be made. A job already on its way is left alone.
+fn retry_company_setup(input) {
+    let c = must_get(input.id);
+    if !manages_company(c.id) { fail("only an administrator or the company's owner can do this"); }
+    if c.pending != true { fail("this company is already set up"); }
+    db::update("company", c.id, #{ setup_error: "" });
+    make_database(c.id, false);
+    db::get("company", c.id)
+}
+
+// The kernel's answer to `org::scope_database`: `{ key, ok, error? }`.
+fn company_ready(input) {
+    if context::get().actor.kind != "system" { fail("only the kernel reports this"); }
+    let done = if input.ok == true { #{ pending: false, setup_error: "" } } else { #{ setup_error: input.error } };
+    if db::update("company", input.key, done) == () { fail("there is no company " + input.key); }
+    realtime::publish(#{ topic: "companies", event: "ready", payload: #{ key: input.key, ok: input.ok } });
+}
+
+fn can_join_companies(input) {
+    #{ allow: context::get().actor.kind == "user" }
 }
 
 // A row of a file imported as companies (the model's `import`): a new company is made as the New
@@ -276,6 +305,16 @@ fn list_companies(input) {
     db::search("company", #{ q: q, fields: fields, filter: filter, limit: limit, offset: offset, order: order })
 }
 
+// The companies a person can still be given: the active ones their list (`list_company_users`) does not show. With no
+// person chosen yet, every active one.
+fn list_companies_to_give(input) {
+    let have = [];
+    if !blank(input.user) {
+        for row in list_company_users(#{ user: input.user }) { have.push(bare(row.company)); }
+    }
+    db::find("company", #{ filter: #{ is_active: true }, limit: 500, order: "name" }).filter(|c| !have.contains(bare(c.id)))
+}
+
 fn get_default_company(input) {
     let rows = db::find("company", #{ filter: #{ is_default: true, is_active: true }, limit: 1 });
     if rows.len() == 0 { () } else { rows[0] }
@@ -337,7 +376,7 @@ fn seed_default_company(input) {
     let org = organization::get();
     let name = org.name;
     if blank(name) { name = org.db_name; }
-    let data = #{ name: name };
+    let data = #{ name: name, wait: true };
     // The organization's own address is the company's contact email.
     if !blank(org.email) { data.email = org.email; }
     // The organization's currency, when the currency plugin has it; else the books' base currency.
@@ -516,10 +555,21 @@ fn list_company_members(input) {
 fn list_company_users(input) {
     let input = or_empty(input);
     let filter = #{};
+    // The company page passes only the part of the id after the colon.
+    if !blank(input.company) { input.company = must_get(input.company).id; }
     if !blank(input.company) { filter.company = input.company; }
     if !blank(input.user) { filter.user = input.user; }
     let rows = db::find("company_user", #{ filter: filter, limit: 500, order: "user_name" });
+    let given = rows.len() > 0;
+    rows = rows.filter(|r| r.revoked != true);
     for r in rows { r.source = if r.portal == true { "portal" } else { "given" }; }
+    // One member's list: with no company given, they work in the default one.
+    if !blank(input.user) && blank(input.company) && !given {
+        let standard = get_default_company(#{});
+        if standard != () {
+            rows.push(#{ id: "default:" + input.user, user: input.user, company: standard.id, source: "default" });
+        }
+    }
     // Members nobody gave a company to work in the default one: show them there too.
     if !blank(input.company) && blank(input.user) && must_get(input.company).is_default == true {
         let have = #{};
@@ -541,7 +591,7 @@ fn assign_company_user(input) {
     let who = ();
     for m in members_list() { if m.id == input.user { who = m; } }
     if who == () { fail("that person is not a member of this organization"); }
-    if db::find("company_user", #{ filter: #{ user: input.user, company: c.id }, limit: 1 }).len() > 0 {
+    if db::find("company_user", #{ filter: #{ user: input.user, company: c.id }, limit: 1 }).filter(|r| r.revoked != true).len() > 0 {
         fail(who.display_name + " already has access to " + c.name);
     }
     // A member with no rows works in the default company; the first row given must not take that away.
@@ -551,6 +601,10 @@ fn assign_company_user(input) {
         if fallback != () && fallback.id != c.id {
             db::create("company_user", #{ user: input.user, user_name: who.display_name, company: fallback.id });
         }
+    }
+    // Given access again: what was kept to say "no company" goes.
+    for r in db::find("company_user", #{ filter: #{ user: input.user }, limit: 500 }) {
+        if r.revoked == true { db::delete("company_user", r.id); }
     }
     db::create("company_user", #{ user: input.user, user_name: who.display_name, company: c.id, portal: portal })
 }
@@ -565,6 +619,10 @@ fn remove_company_user(input) {
     if !manages_company(row.company) { fail("only an administrator or the company's owner can remove access to a company"); }
     if row.portal == true {
         org::scoped_role(#{ user: row.user, role: "company.portal", scope: "company", key: bare(row.company), give: false });
+    }
+    // A customer's last access is kept, marked removed: with no row at all they would work in the default company.
+    if row.portal == true && db::find("company_user", #{ filter: #{ user: row.user }, limit: 2 }).len() == 1 {
+        return db::update("company_user", input.id, #{ revoked: true });
     }
     db::delete("company_user", input.id)
 }
@@ -608,7 +666,7 @@ private fn bare(id) {
 private fn company_choices(me, roles) {
     let admin = false;
     for r in roles { if r == "org_admin" { admin = true; } }
-    let active = db::find("company", #{ filter: #{ is_active: true }, limit: 500, order: "name" });
+    let active = db::find("company", #{ filter: #{ is_active: true }, limit: 500, order: "name" }).filter(|co| co.pending != true);
     let pick = |co| #{ id: co.id.to_string(), name: co.name, is_default: co.is_default == true };
     let out = [];
     if admin {
@@ -616,8 +674,9 @@ private fn company_choices(me, roles) {
         return out;
     }
     let mine = [];
-    for row in db::find("company_user", #{ filter: #{ user: #{ "in": [me, bare(me)] } }, limit: 500 }) { mine.push(bare(row.company)); }
-    if mine.len() > 0 {
+    let rows = db::find("company_user", #{ filter: #{ user: #{ "in": [me, bare(me)] } }, limit: 500 });
+    for row in rows { if row.revoked != true { mine.push(bare(row.company)); } }
+    if rows.len() > 0 {
         for co in active { if mine.contains(bare(co.id)) { out.push(pick.call(co)); } }
         return out;
     }
@@ -659,6 +718,7 @@ fn rule_scope_company_current(input) {
 fn rule_scope_company_keys(input) {
     let out = [];
     for c in db::find("company", #{ filter: #{ is_active: true }, limit: 1000 }) {
+        if c.pending == true { continue; }
         out.push(#{ key: bare(c.id), id: c.id.to_string(), name: c.name, is_default: c.is_default == true });
     }
     out
@@ -685,8 +745,9 @@ fn on_member_added(input) {
     for r in input.payload.invited_by_roles { if r == "org_admin" { anyone = true; } }
     let mine = [];
     if !anyone {
-        for row in db::find("company_user", #{ filter: #{ user: by }, limit: 500 }) { mine.push(bare(row.company)); }
-        if mine.len() == 0 {
+        let rows = db::find("company_user", #{ filter: #{ user: by }, limit: 500 });
+        for row in rows { if row.revoked != true { mine.push(bare(row.company)); } }
+        if rows.len() == 0 {
             let standard = get_default_company(#{});
             if standard != () { mine.push(bare(standard.id)); }
         }

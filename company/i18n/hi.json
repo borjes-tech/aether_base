@@ -1,4 +1,8 @@
 {
+  "access_removed": "पहुँच हटाई गई",
+  "retry_setup": "सेटअप फिर से करें",
+  "setting_up": "सेट अप हो रहा है",
+  "setup_error": "सेटअप त्रुटि",
   "access": "पहुँच",
   "access_given": "पहुँच दी गई",
   "active": "सक्रिय",

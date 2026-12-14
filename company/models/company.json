@@ -75,6 +75,21 @@
       "track": true
     },
     {
+      "id": "fld_cqtmgsejq3c4vxd472hs",
+      "name": "pending",
+      "label": "%setting_up%",
+      "type": "bool",
+      "default": false,
+      "help": "The company's database is still being made."
+    },
+    {
+      "id": "fld_hpyeghv24li6evm2bsam",
+      "name": "setup_error",
+      "label": "%setup_error%",
+      "type": "string",
+      "help": "Why the company's database could not be made."
+    },
+    {
       "id": "fld_kpv7lsijp6x6ocih2xaz",
       "name": "setup_done",
       "label": "Setup confirmed",

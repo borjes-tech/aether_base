@@ -1,4 +1,8 @@
 {
+  "access_removed": "أُزيل الوصول",
+  "retry_setup": "إعادة محاولة الإعداد",
+  "setting_up": "قيد الإعداد",
+  "setup_error": "خطأ في الإعداد",
   "access": "الوصول",
   "access_given": "تم منح الوصول",
   "active": "نشط",

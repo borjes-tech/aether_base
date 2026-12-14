@@ -1,4 +1,8 @@
 {
+  "access_removed": "Zugriff entfernt",
+  "retry_setup": "Einrichtung wiederholen",
+  "setting_up": "Wird eingerichtet",
+  "setup_error": "Einrichtungsfehler",
   "access": "Zugriff",
   "access_given": "Zugriff gewährt",
   "active": "Aktiv",
