@@ -44,7 +44,7 @@
       "label": "%display_name%",
       "type": "string",
       "max_length": 320,
-      "index": "plain",
+      "index": "fulltext_partial",
       "help": "Kept up to date by the plugin: a person who belongs to an organization shows as \"Ann Okoro (Acme Ltd)\"."
     },
     {
@@ -177,6 +177,15 @@
       "default": true,
       "index": "plain",
       "track": true
+    }
+  ],
+  "indexes": [
+    {
+      "id": "idx_veplqf22a37byepub5ga",
+      "fields": [
+        "is_active",
+        "display_name"
+      ]
     }
   ],
   "view": {

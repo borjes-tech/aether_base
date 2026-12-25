@@ -2,6 +2,10 @@
 
 Notable changes to the Aether Base plugins, newest first. Dates are commit dates.
 
+## 2026-12-25
+
+- 2026-12-25: `party` 0.4.0: record pickers find a customer, supplier or contact by the beginning of any word of the name, best matches first, and the directory search does so for names. Text from the middle of a word no longer matches a name. An index on active and name makes the directory open and search faster. Needs Aether 0.6.0.
+
 ## 2026-12-14
 - `automation` 0.1.0 (new): draw an automation on a canvas, try it before saving, and see what has run. Each one belongs to the company it was made in. Needs a kernel with `automation::sources` and the `<flow>` widget. Workspace 0.4.0.
 
