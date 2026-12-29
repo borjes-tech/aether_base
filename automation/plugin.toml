@@ -2,7 +2,8 @@
 name = "automation"
 icon_path = "assets/logo.svg"
 label = "Automations"
-version = "0.1.0"
+version = "0.1.1"
+aether = ">=0.0.1, <=1.0.0"
 description = "Make things happen by themselves: when this, then that."
 long_description = """
 Draw an automation step by step: when a record is made or changed, or on a timetable, check some conditions and then set

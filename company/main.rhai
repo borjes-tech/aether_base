@@ -483,7 +483,7 @@ fn generate_demo_company(input) {
 private fn admin_here() {
     let c = context::get();
     if c.actor.kind == "system" { return true; }
-    for r in c.roles { if r == "org_admin" { return true; } }
+    for r in c.roles { if r == "org_admin" || r == "company.company_manager" { return true; } }
     false
 }
 
@@ -503,10 +503,16 @@ private fn first_company() {
     if rows.len() == 0 { () } else { rows[0] }
 }
 
-// For the Apps page: true until an administrator confirmed the default company.
+// The setup step is a company manager's: an administrator gives themselves the role to do it.
+private fn sets_up_companies() {
+    let c = context::get();
+    if c.actor.kind == "system" { return true; }
+    c.roles.contains("company.company_manager")
+}
+
+// For the Apps page: true while there is no default company, and only for a company manager.
 fn needs_company_setup(input) {
-    let c = first_company();
-    c == () || c.setup_done != true || c.country == ()
+    sets_up_companies() && first_company() == ()
 }
 
 // The form's data: the default company, as it is now.
@@ -517,11 +523,12 @@ fn get_company_setup(input) {
 }
 
 fn complete_company_setup(input) {
-    if !admin_here() { fail("only an administrator can set up the company"); }
+    if !sets_up_companies() { fail("only a company manager can set up the company"); }
     if blank(input.name) { fail("a name is required"); }
     let c = first_company();
     if c == () {
-        let made = create_company(#{ name: input.name, currency_code: input.currency_code, country: input.country });
+        // The company the setup makes is the one everything starts in.
+        let made = create_company(#{ name: input.name, currency_code: input.currency_code, country: input.country, is_default: true });
         return db::update("company", made.id, #{ setup_done: true });
     }
     let changes = #{ id: c.id, name: input.name };
@@ -530,6 +537,24 @@ fn complete_company_setup(input) {
     if blank(input.country) && c.country == () { fail("choose the country the company is established in"); }
     update_company(changes);
     db::update("company", c.id, #{ setup_done: true })
+}
+
+// The answers given while the organization was being made: the country, by its code, and with it the currency.
+// Runs after `seed_default_company`.
+fn start_company(input) {
+    let place = through("country", "get_country", #{ code: input.country });
+    let c = first_company();
+    let answers = #{ name: if c == () { organization::get().name } else { c.name }, country: place.id };
+    if place.currency != () {
+        let money = through("currency", "get_currency", #{ id: place.currency });
+        if money != () {
+            answers.currency_code = money.code;
+            // Nothing has been counted in another currency yet: the apps installed next keep their books in this one.
+            // Only while the organization is being made; changing it later is for who looks after currencies.
+            if context::get().actor.kind == "system" { through("currency", "set_base", #{ code: money.code }); }
+        }
+    }
+    complete_company_setup(answers)
 }
 
 // ---- who may work in which company
@@ -665,7 +690,7 @@ private fn bare(id) {
 // kernel asks it while it is still working out `context::get`.
 private fn company_choices(me, roles) {
     let admin = false;
-    for r in roles { if r == "org_admin" { admin = true; } }
+    for r in roles { if r == "org_admin" || r == "company.company_manager" { admin = true; } }
     let active = db::find("company", #{ filter: #{ is_active: true }, limit: 500, order: "name" }).filter(|co| co.pending != true);
     let pick = |co| #{ id: co.id.to_string(), name: co.name, is_default: co.is_default == true };
     let out = [];

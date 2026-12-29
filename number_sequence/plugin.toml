@@ -2,7 +2,8 @@
 name = "number_sequence"
 icon_path = "assets/logo.svg"
 label = "Number sequences"
-version = "0.2.0"
+version = "0.2.1"
+aether = ">=0.0.1, <=1.0.0"
 description = "Document numbers with prefixes, per-period counters and an audit of gaps."
 long_description = """
 Numbers for invoices, employees, journals and anything else that needs one. A prefix may carry the year or month of the

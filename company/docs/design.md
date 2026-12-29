@@ -64,9 +64,11 @@ Giving a member their first row also gives them the default company, so it is no
 so nobody loses the access they had before this rule; `access_listed` on a company marks it done, and
 companies made later carry it from the start.
 
-The default company is made from the organization's name, email, country and currency (set at setup).
-When both country and currency are known it is marked confirmed, so the "Set up your company" step does
-not appear; if either is missing, that step stays as the fallback.
+The default company is made from the organization's name, email, country and currency (set at setup). A person who starts a
+business themselves is asked for the country (`[[setup.step]]` in `plugin.toml`); `start_company` gets the answer and sets it with
+that country's currency.
+The "Set up your company" step appears only while there is no default company, and only to a **Company
+manager** (an administrator gives themselves that role to do it). The company it creates becomes the default.
 
 ## The `company` scope
 

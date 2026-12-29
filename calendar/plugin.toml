@@ -2,7 +2,8 @@
 name = "calendar"
 icon_path = "assets/logo.svg"
 label = "Holiday calendars"
-version = "0.1.1"
+version = "0.1.2"
+aether = ">=0.0.1, <=1.0.0"
 description = "Weekly days off and holidays, assigned to companies, branches and people over time."
 long_description = """
 A holiday calendar owns its weekly days off and its holidays (public, optional or company; whole or half

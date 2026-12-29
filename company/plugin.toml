@@ -2,7 +2,8 @@
 name = "company"
 icon_path = "assets/logo.svg"
 label = "Companies"
-version = "0.2.0"
+version = "0.3.0"
+aether = ">=0.0.1, <=1.0.0"
 description = "The legal entities that keep the books: their party record, currency and fiscal year."
 long_description = """
 A company is the legal entity an organization's documents are issued by. Its name, tax number, addresses and
@@ -28,6 +29,11 @@ subscribe = "can_join_companies"
 
 # The kernel announces a person joining the organization; the invite may name companies to give them.
 # Given for one company (a user's Roles tab): counts only while the person works in that company.
+[[roles]]
+name = "company_manager"
+label = "Company manager"
+description = "Opens, edits, creates and archives every company and sets up the default one, without being an administrator"
+
 [[roles]]
 name = "company_owner"
 label = "Company owner"
@@ -82,7 +88,7 @@ args = [{ name = "count", type = "int", default = 10 }]
 nav = true
 icon = "building-2"
 route = "/base/companies"
-roles = ["org_admin", "company.company_owner"]
+roles = ["org_admin", "company.company_manager"]
 description = "Legal entities and fiscal years"
 
 [plugin.api]
@@ -92,3 +98,22 @@ version = "0.1"
 kind = "addon"
 workspace = "base"
 working_scope = "company"
+
+# Asked of somebody starting a business with an app that keeps its data per company.
+# shortcut: the same countries as the `country` plugin's seed, written again because they are shown before there is an
+# organization to read them from; add a country in both.
+[setup]
+owner_roles = ["company_manager"]
+
+[[setup.step]]
+id = "company"
+title = "Where is your business?"
+words = "Your books use that country's money. You can change it later."
+send = "start_company"
+
+[[setup.step.field]]
+id = "country"
+label = "Country"
+type = "choice"
+options_file = "setup/countries.json"
+required = true

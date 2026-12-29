@@ -2,7 +2,8 @@
 name = "uom"
 icon_path = "assets/logo.svg"
 label = "Units of measure"
-version = "0.2.0"
+version = "0.2.1"
+aether = ">=0.0.1, <=1.0.0"
 description = "Units grouped by what they measure, with conversion and per-unit rounding."
 long_description = """
 Units belong to a group (length, mass, count, ...). Each has one factor to the group's reference unit and its own
