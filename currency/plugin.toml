@@ -2,7 +2,8 @@
 name = "currency"
 icon_path = "assets/logo.svg"
 label = "Currencies"
-version = "0.4.0"
+version = "0.4.1"
+aether = ">=0.0.1, <=1.0.0"
 description = "Currencies and exchange rates for business documents."
 long_description = """
 Currencies with their rates against one base currency, and conversion between any two of them at a

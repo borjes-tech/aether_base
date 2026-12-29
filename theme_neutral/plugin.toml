@@ -1,7 +1,8 @@
 [plugin]
 name = "theme_neutral"
 label = "Neutral theme"
-version = "0.1.0"
+version = "0.1.1"
+aether = ">=0.0.1, <=1.0.0"
 description = "A calm neutral look: soft surfaces, one restrained indigo and Noto Sans. The style used before Carbon became the default."
 authors = [{ name = "Dawda Börje Kujabi", email = "dawdaborjekujabi@gmail.com" }]
 dependencies = []

@@ -2,6 +2,25 @@
 
 Notable changes to the Aether Base plugins, newest first. Dates are commit dates.
 
+## 2026-12-25
+
+- 2026-12-25: `party` 0.4.0: record pickers find a customer, supplier or contact by the beginning of any word of the name, best matches first, and the directory search does so for names. Text from the middle of a word no longer matches a name. An index on active and name makes the directory open and search faster. Needs Aether 0.6.0.
+
+## 2026-12-19
+
+- 2026-12-19: `company` 0.3.0: asks for the country while a business is being started (`[setup]`), and gives the first company that country and its currency, which becomes the organization's base currency; the owner becomes a company manager. Needs Aether 0.6.0; older ones ignore it.
+
+## 2026-12-17
+
+- 2026-12-17: `company` 0.3.0: the company the setup step creates is made the default one, even when an archived company was the default. The step is offered only while there is no default company, and only to a **Company manager** (no longer to every administrator).
+- 2026-12-17: `automation` 0.1.1: **For records of** can be searched. Needs a kernel whose `<flow>` has `search`; older ones show the plain list.
+- 2026-12-17: `automation` 0.1.1: the editor asks for the full details of the one model it shows, not of every model, so it no longer times out.
+- 2026-12-17: `automation` 0.1.1: the list loads only the plugins its automations belong to, so it no longer times out.
+- 2026-12-17: `automation` 0.1.1, `base_ui` 0.2.1, `calendar` 0.1.2, `company` 0.3.0, `country` 0.2.1, `currency` 0.4.1, `number_sequence` 0.2.1, `party` 0.3.1, `theme_neutral` 0.1.1, `uom` 0.2.1: declare the Aether versions they work with (`aether = ">=0.0.1, <=1.0.0"`).
+
+## 2026-12-15
+- `company` 0.3.0: new **Company manager** role (whole organization): opens the Companies menu, edits, creates and archives every company and completes the setup step, without being an administrator. The Companies menu and the setup step are no longer shown to people who cannot use them. The setup step is offered only while the default company has no country. Workspace 0.5.0.
+
 ## 2026-12-14
 - `automation` 0.1.0 (new): draw an automation on a canvas, try it before saving, and see what has run. Each one belongs to the company it was made in. Needs a kernel with `automation::sources` and the `<flow>` widget. Workspace 0.4.0.
 

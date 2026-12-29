@@ -1,4 +1,4 @@
-<page extends="/users/{id}" title="%company_access%" params="user={id}" sort="10" roles="org_admin,company.company_owner">
+<page extends="/users/{id}" title="%company_access%" params="user={id}" sort="10" roles="org_admin,company.company_manager,company.company_owner">
   <modal title="%give_access%" label="%give_access%">
     <view type="form" function="assign_company_user" submit="%give_access%" success="%access_given%">
       <field name="company" label="%company%" fieldType="many2one" source="list_companies_to_give" optionLabel="name" entity="companies" required="true"/>

@@ -2,7 +2,8 @@
 name = "country"
 icon_path = "assets/logo.svg"
 label = "Countries"
-version = "0.2.0"
+version = "0.2.1"
+aether = ">=0.0.1, <=1.0.0"
 description = "Countries (ISO 3166-1), their phone prefixes, usual currencies and regions."
 long_description = """
 The list of countries addresses, taxes and shipping refer to, with each country's usual currency (a link to

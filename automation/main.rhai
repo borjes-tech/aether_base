@@ -18,6 +18,8 @@ private fn choice(name, label, value, options) {
 
 private fn reload(f) { f.reload = true; f }
 
+private fn searched(f) { f.search = true; f }
+
 private fn named(list, name) {
     for item in list { if item.name == name { return item; } }
     ()
@@ -30,8 +32,15 @@ private fn labelled(list, name) {
 
 private fn options_of(list) { list.map(|item| #{ value: item.name, label: item.label }) }
 
+// The model's full source (fields, roles, actions): the short list names the models only.
 private fn source_of(told, model) {
-    for s in told.sources { if s.plugin + "." + s.model == model { return s; } }
+    for s in told.sources {
+        if s.plugin + "." + s.model == model {
+            if "fields" in s { return s; }
+            let full = automation::sources(#{ model: model });
+            return if full.sources.len() > 0 { full.sources[0] } else { () };
+        }
+    }
     ()
 }
 
@@ -100,7 +109,7 @@ private fn trigger_node(v, told, source, fixed_model) {
     }
     let fields = [
         field("label", "Name", "text", or_empty(v.label)),
-        reload(choice("model", "For records of", v.model, models)),
+        searched(reload(choice("model", "For records of", v.model, models))),
         reload(choice("on", "When", v.on, [
             option("created", "A record is made"), option("changed", "A record is changed"),
             option("every", "Every so often"), option("daily", "Every day"), option("weekly", "Every week"),
@@ -590,9 +599,12 @@ private fn when_of(row, source) {
 private fn label_of(row) { if "label" in row.body { row.body.label } else { row.name } }
 
 fn list_automations(input) {
-    let told = automation::sources(#{});
+    let saved = automation::list();
+    if saved.len() == 0 { return []; }
+    // Only their plugins: asking about all of them takes longer.
+    let told = automation::sources(#{ plugins: saved.map(|row| row.plugin) });
     let me = actor_id();
-    automation::list().map(|row| {
+    saved.map(|row| {
         let model = row.plugin + "." + row.model;
         let source = source_of(told, model);
         #{

@@ -1,4 +1,4 @@
-<page route="/base/setup/company" title="Set up your company" model="company" roles="org_admin" menu="false"
+<page route="/base/setup/company" title="Set up your company" model="company" roles="company.company_manager" menu="false"
       setup_when="needs_company_setup" setup_modal="true"
       setup_text="Confirm the company's name and the country it is established in. Payroll and taxes follow the company's country.">
   <view type="form" source="get_company_setup" function="complete_company_setup" submit="Confirm company" success="Company confirmed" redirect="/apps">
